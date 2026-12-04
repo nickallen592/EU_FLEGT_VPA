@@ -456,7 +456,7 @@
       </div>
     </div>
     <div class="sync-bar"><span class="sync-dot" id="licDot"></span><span id="licSyncText">Connecting to Google Drive&hellip;</span></div>
-    <div class="lic-note" id="licTableNote">The full list of licence holders (names, addresses, contacts) is not stored in this page. It loads from the Google Sheet when this page is opened in Claude by someone with access to that sheet.</div>
+    <div class="lic-note" id="licTableNote">The full list of licence holders (names, addresses, contacts) is not stored in this page. It loads from the Google Sheet when this page is opened by someone with access to that sheet.</div>
     <div id="licTableWrap" hidden>
       <div class="lic-tools">
         <input type="search" id="licSearch" placeholder="Search name, address, contact or licence #" aria-label="Search licences">
@@ -496,7 +496,7 @@
     </div>
     <p class="panel-sub" style="font-size:12px;margin-top:6px;">Areas: large concessions use the 2018 area for later years, and LCs first issued after 2018 have no area in GFC&rsquo;s file, so area totals for large concessions are understated. Holders are matched by name across years; see the master list&rsquo;s Notes tab.</p>
     <h3 class="hy-sub" id="hyListTitle">Holders</h3>
-    <div class="lic-note" id="hyNote">Holder names are not stored in this page. The list loads from the Google Sheet when the page is opened in Claude by someone with access to that sheet; until then the counts above are a saved copy from 11 Nov 2026.</div>
+    <div class="lic-note" id="hyNote">Holder names are not stored in this page. The list loads from the Google Sheet when the page is opened by someone with access to that sheet; until then the counts above are a saved copy from 11 Nov 2026.</div>
     <div id="hyTableWrap" hidden>
       <div class="lic-tools">
         <input type="search" id="hySearch" placeholder="Search holder name or folio #" aria-label="Search holders">
@@ -635,7 +635,7 @@
   const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
   const STATUS_ORDER = ["Not started", "Data gap - primary needed", "Proxy or estimation", "Secondary data found", "Validated"];
   // Saved copy of the log, used until (or unless) the live read succeeds.
-  let LOG = []; // the entry log is not stored in this page; it loads live in Claude
+  let LOG = []; // the entry log is not stored in this page; it loads live for the team
 
   function renderProgress() {
     const total = DATA.length;
@@ -654,9 +654,9 @@
 
   function renderLog() {
     const body = document.getElementById('logBody');
-    if (!LOG.length) { body.innerHTML = `<tr><td colspan="5" class="muted" style="padding:18px 12px">The entry log is not stored in this saved copy. It loads live when the page is opened in Claude by a team member with access to the 2025 entry sheet.</td></tr>`; return; }
+    if (!LOG.length) { body.innerHTML = `<tr><td colspan="5" class="muted" style="padding:18px 12px">The entry log is not stored in this saved copy. It loads live when the page is opened by a team member with access to the 2025 entry sheet.</td></tr>`; return; }
     const rows = LOG.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
-    if (!rows.length) { body.innerHTML = '<tr><td colspan="5" class="muted" style="padding:18px 12px">The entry log is not stored in this saved copy. It loads live when the page is opened in Claude by a team member with access to the 2025 entry sheet.</td></tr>'; return; }
+    if (!rows.length) { body.innerHTML = '<tr><td colspan="5" class="muted" style="padding:18px 12px">The entry log is not stored in this saved copy. It loads live when the page is opened by a team member with access to the 2025 entry sheet.</td></tr>'; return; }
     body.innerHTML = rows.map(r => {
       const m = STATUS_2025_META[r.status];
       const pill = m ? `<span class="pill ${m.pill}">${escapeHtml(r.status)}</span>` : `<span class="pill pending">No status</span>`;
@@ -805,8 +805,8 @@
   function onError(err) {
     const code = err && err.code;
     const keep = lastGood ? ' Showing data read ' + fmtWhen(lastGood) + '.' : ' Showing the saved copy from 4 Dec 2026.';
-    if (code === 'needs_reauth') setSync('off', 'Google Drive needs reconnecting.' + keep, 'Reconnect Google Drive in claude.ai Settings → Connectors, then press Refresh now.');
-    else if (code === 'server_not_connected' || code === 'selection_required') setSync('off', 'Google Drive isn’t connected for you.' + keep, 'Add Google Drive in claude.ai Settings → Connectors (with the account that can open the sheet), then reload this page.');
+    if (code === 'needs_reauth') setSync('off', 'Google Drive needs reconnecting.' + keep, 'Reconnect Google Drive, then press Refresh now.');
+    else if (code === 'server_not_connected' || code === 'selection_required') setSync('off', 'Google Drive isn’t connected for you.' + keep, 'Connect Google Drive with the account that can open the sheet, then reload this page.');
     else if (code === 'not_in_manifest' || code === 'not_granted' || code === 'approval_required' || code === 'consent_required') setSync('off', 'Google Drive access is off for this page.' + keep, 'Allow Google Drive for this page (Permissions menu), then press Refresh now.');
     else if (code === 'blocked_by_policy') setSync('off', 'Your organization blocks this Google Drive tool.' + keep, null);
     else if (code === 'tool_error') setSync('off', 'Google Drive couldn’t open the sheet.' + keep, (err.message || '') + ' — the Drive account you connected may not have access to the sheet.');
@@ -819,7 +819,7 @@
     let mcp = null;
     try { mcp = await claude.use('mcp'); } catch (e) { mcp = null; }
     startLicSync(mcp);
-    if (!mcp) { btn.hidden = true; setSync('off', 'Showing the saved copy from 4 Dec 2026 — live sync only runs when this page is opened in Claude.', null); return; }
+    if (!mcp) { btn.hidden = true; setSync('off', 'Showing the saved copy from 4 Dec 2026 — live sync only runs for team members signed in with access to the sheet.', null); return; }
     const input = { fileId: SHEET_ID, exportMimeType: XLSX_MIME };
     mcp.watchTool(DRIVE, 'download_file_content', input, ev => {
       if (ev.type === 'data') onResult(ev.result); else onError(ev.error);
@@ -922,7 +922,7 @@
   }
 
   function startLicSync(mcp) {
-    if (!mcp) { setLicSync('off', 'Showing saved counts from 30 Oct 2026. The full list loads only when this page is opened in Claude.'); setHySync('off', 'Showing saved counts from 11 Nov 2026. Holder names load only when this page is opened in Claude.'); return; }
+    if (!mcp) { setLicSync('off', 'Showing saved counts from 30 Oct 2026. The full list loads only for team members with access to the sheet.'); setHySync('off', 'Showing saved counts from 11 Nov 2026. Holder names load only for team members with access to the sheet.'); return; }
     mcp.watchTool(DRIVE, 'download_file_content', { fileId: LIC_SHEET, exportMimeType: XLSX_MIME }, async ev => {
       if (ev.type === 'data') {
         const b64 = ev.result && ev.result.payload && ev.result.payload.content;
@@ -932,7 +932,7 @@
       } else {
         const c = ev.error && ev.error.code;
         const why = c === 'tool_error' ? 'Google Drive could not open the licence sheet (it may not be shared with you).'
-          : c === 'needs_reauth' ? 'Google Drive needs reconnecting in claude.ai Settings → Connectors.'
+          : c === 'needs_reauth' ? 'Google Drive needs reconnecting.'
           : c === 'server_not_connected' ? 'Google Drive is not connected for you.'
           : c === 'server_unavailable' ? 'Google Drive is briefly unreachable.' : 'Live read unavailable.';
         if (c !== 'server_unavailable') { LIC = null; renderLicTable(); HY = null; renderHY(); }
@@ -1343,7 +1343,7 @@
     });
     const dot = document.getElementById('trDot'), txt = document.getElementById('trSyncText');
     dot.className = 'sync-dot' + (tr.live ? ' live' : '');
-    txt.textContent = tr.live ? 'Live from the Chart Data tab of the 2025 entry sheet.' : 'Showing the saved copy from 3 Dec 2026. The charts load live from the Chart Data tab when this page is opened in Claude by someone with access to the sheet.';
+    txt.textContent = tr.live ? 'Live from the Chart Data tab of the 2025 entry sheet.' : 'Showing the saved copy from 3 Dec 2026. The charts load live from the Chart Data tab when this page is opened by someone with access to the sheet.';
   }
   const TR_DESC = {}; const TR_SUB = {};
   DATA.forEach(d => { TR_DESC[d.code] = d.desc; TR_SUB[d.code] = d.subarea; });
